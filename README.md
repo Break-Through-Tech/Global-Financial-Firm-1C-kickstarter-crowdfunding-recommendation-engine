@@ -1,5 +1,7 @@
 # Kickstarter Crowdfunding Recommendation Engine: Team 1C
 
+Streamlit app: https://1c-kickstarter-recommendation-engine.streamlit.app/
+
 Break Through Tech AI Studio, Fall 2026, State Street challenge. This project does not use State Street data. See [the challenge brief](Challenge-Project-Overview.md) and the existing [custom license](LICENSE).
 
 The current demonstration uses the frozen U.S. HistGradientBoosting v1 pipeline with threshold 0.5. Its inputs are goal, duration, category, subcategory and listed location. No additional tuning is needed for the dashboard.
