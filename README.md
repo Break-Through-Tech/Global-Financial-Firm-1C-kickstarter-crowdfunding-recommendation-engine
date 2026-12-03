@@ -1,26 +1,25 @@
 # Kickstarter Campaign Success Prediction for State Street
 
-Streamlit app: https://1c-kickstarter-recommendation-engine.streamlit.app/
+Team 1C · Break Through Tech AI Studio · Fall 2026
 
-Break Through Tech AI Studio, Fall 2026, State Street challenge. This project does not use State Street data. See [the challenge brief](Challenge-Project-Overview.md) and the existing [custom license](LICENSE).
+[Open the Kickstarter campaign advisor](https://1c-kickstarter-recommendation-engine.streamlit.app/)
 
-Can a creator assess a Kickstarter plan before the first pledge arrives? For State Street’s Fall 2026 Break Through Tech AI Studio challenge, Team 1C built a Streamlit dashboard that estimates campaign success from five details a creator can enter when planning a launch. The project illustrates a financial decision under uncertainty: a missed warning can leave a creator confident in an unrealistic funding target. The project uses historical Kickstarter records. [Challenge brief](Challenge-Project-Overview.md)
-
-## Team members
+### 👥 Team Members
 
 | Contributor | GitHub | Work to date |
 |---|---|---|
 | Anna Sehgal | [@annasehgal](https://github.com/annasehgal) | Data handling, cleaning, preprocessing, validation, U.S. scope workflow, and project documentation |
-| Zasha Benites | [@zm-michelle](https://github.com/zm-michelle) | Feature engineering, EDA, visualization, modeling collaboration, online training and prediction workflow |
+| Zasha Benites | [@zm-michelle](https://github.com/zm-michelle) | Feature engineering, EDA, visualization, CatBoost tuning (71.01% historical test accuracy), online training and prediction workflow |
 | Nitya Vobugari | [@nityavobugari18](https://github.com/nityavobugari18) | Initial Streamlit campaign advisor interface and saved U.S. model integration |
 
-## Project highlights
+## 🎯 Project Highlights
 
+- Zasha Benites’s CatBoost model reached **71.01% accuracy** on 12,590 test campaigns in the historical combined dataset. It identified 80% of funded campaigns and 60% of failures. [Evaluation notebook](notebooks/06_evaluation_and_tuning.ipynb)
 - Compared four classifiers on the same 26,945 U.S. training campaigns and selected histogram-based gradient boosting for the dashboard.
 - Reached **66.93% development accuracy** using goal, duration, category, subcategory and listed location. The model identified **55.72% of failed campaigns**, an important limit for a creator seeking an early warning.
 - Delivered a dashboard that loads frozen models locally and offers experimental international and mixed-cohort estimates.
 
-## Setup and installation
+## 👩🏽‍💻 Setup and Installation
 
 From an authorized checkout, use Python 3.12 (the model was saved with 3.12.3).
 
@@ -55,9 +54,17 @@ python scripts_execute_us_validation.py 06_us_validation.ipynb
 
 For interactive exploration, run `python -m jupyter lab` and open the EDA notebook. [Research environment](docs/environment_reproducibility.md)
 
-## Data exploration
+## 🏗️ Project Overview
+
+Can a creator assess a Kickstarter plan before the first pledge arrives? For State Street’s Fall 2026 Break Through Tech AI Studio challenge, Team 1C built a dashboard that estimates whether a campaign will reach its funding goal. A creator enters a funding goal, duration, category, subcategory and location. The primary U.S. model returns a score and classifies the plan at a 0.50 threshold. [Challenge brief](Challenge-Project-Overview.md) · [Dashboard model interface](docs/dashboard_model_interface.md)
+
+The decision has two costs. A missed warning can leave a creator confident in a plan that falls short. A false alarm can prompt them to reconsider a viable campaign. That trade-off is why the team reports how often the model catches failures alongside overall accuracy. State Street supplied the challenge context. The analysis uses historical Kickstarter campaign data.
+
+## 📊 Data Exploration
 
 The Kaggle Kickstarter scrape contains approximately **45,957 campaigns and 17 columns** from 2009–2012. Each row describes a project, including its goal, category, location, duration and observed status. We used successful and failed campaigns for binary classification and used listed state or DC as a proxy for U.S. location. The following charts come from the broader exploratory training cohort. [Dataset](https://www.kaggle.com/datasets/parienza/kickstarter) · [Exploration notebook](notebooks/01_explore_data.ipynb)
+
+**From raw CSV to U.S. modeling cohort.** The listed location had to end in a recognized state code or DC. Missing and ambiguous locations drop out of this cohort, and the scrape cannot verify a creator’s registration country. The resulting U.S. split contains 38,420 campaigns. The team used 26,945 (70.1%) for development and reserved 11,475 (29.9%). Saved project IDs preserve membership across experiments. [U.S. cohort workflow](docs/us_only_workflow.md) · [Data dictionary](data/data_dictionary.md)
 
 ![Historical success rate by funding goal bracket](docs/eda-goal.png)
 
@@ -67,13 +74,58 @@ The Kaggle Kickstarter scrape contains approximately **45,957 campaigns and 17 c
 
 **Categories.** Dance campaigns succeeded in 75.9% of cases (478 campaigns), compared with 32.8% for Fashion (692 campaigns). Film & Video appears twice because the source contains both literal and HTML-escaped labels. Category comparisons depend on how those labels are grouped.
 
-## Model development
+### Which campaigns shape these averages?
+
+Film & Video and Music together account for 53.0% of the exploratory training cohort. The six smallest categories together account for 12.3%. An overall success rate therefore reflects the experiences of film and music creators more heavily than those of creators in smaller categories.
+
+![Campaign counts by category and the 15 most common subcategories](docs/readme-figures/category-mix.png)
+
+The category-by-goal chart lets a creator compare funding targets within one category. Each printed rate represents at least 30 campaigns. The goal-by-duration chart gives a second way to read the same cohort, comparing campaign lengths within a funding bracket. Both describe historical outcomes. Neither estimates what would happen if an individual creator changed their plan.
+
+![Historical success rates within category and funding-goal brackets](docs/readme-figures/category-goal.png)
+
+![Historical success rates across combinations of funding goal and duration](docs/readme-figures/goal-duration.png)
+
+Among state labels with at least 200 campaigns, 35.9% of Florida’s 956 campaigns succeeded, compared with 65.0% of New York’s 4,669. These are unadjusted rates. The chart groups campaigns by the state suffix in their listed location, and each state can have a different mix of goals and categories. [Exploratory analysis and group counts](notebooks/01_explore_data.ipynb)
+
+![Historical success rates for state labels with at least 200 campaigns](docs/readme-figures/state.png)
+
+## 🧠 Model Development
 
 Logistic Regression provided a linear baseline. Random Forest, Extra Trees and histogram-based gradient boosting (HGB) could capture interactions such as goal varying in importance by category. Each training fold learned its own goal references, numeric preprocessing and category encodings. The five-input policy excluded engagement counts accumulated during a campaign.
 
 The team compared previously explored settings using three stratified outer folds and two inner folds. Inner ROC-AUC guided selection. The table pools predictions from the outer validation folds at a 0.5 decision threshold. Prior tuning informed the candidates, and 1,486 of the 11,475 reserved campaign IDs had historical development exposure. These figures describe **development validation**. Independent test performance remains unknown. [Final model selection and protocol](docs/final_model_selection.md)
 
-## Results and key findings
+For the selected U.S. pipeline, missing numeric values took the training-fold median before scaling. Category, subcategory and state used five-fold cross-fitted target encoding with smoothing of 50. This lets a category contribute information about past funding outcomes while keeping a row’s own outcome out of its encoding. The selected HGB used a learning rate of 0.0432, at most 219 boosting iterations, at most 14 leaves per tree and at least 43 samples per leaf. [Saved model settings](models/us_primary_model_v1.metadata.json)
+
+Of the U.S. development campaigns, 14,716 succeeded and 12,229 failed. Always predicting success would therefore achieve **54.62% accuracy** and catch zero failures. The model comparison below uses that population throughout. [Validation report](docs/final_model_selection.md)
+
+## 📈 Results & Key Findings
+
+### Zasha’s historical combined-cohort experiment
+
+Zasha compared boosted tree models on a fresh split of the historical raw data. CatBoost led the tuning comparison with a cross-validation ROC-AUC of 0.7724, followed by XGBoost (0.7716) and LightGBM (0.7705). The left panel shows how much scores varied across tuning trials. The right panel shows the training time associated with those scores. [Tuning notebook](notebooks/06_evaluation_and_tuning.ipynb)
+
+![Cross-validation scores across tuning trials and mean fit time versus score](docs/readme-figures/tuning.png)
+
+| CatBoost on the historical test split | Result |
+|---|---:|
+| Test campaigns | 12,590 |
+| Accuracy at threshold 0.50 | **71.01%** |
+| Accuracy from always predicting funded | 54.73% |
+| ROC-AUC | 0.7722 |
+| Funded-class F1 | 0.7513 |
+| Brier score | 0.1908 |
+
+CatBoost improved accuracy by **16.28 percentage points** over always predicting the majority class. The confusion matrix shows the remaining asymmetry. It recognized about four in five funded campaigns, but only three in five failed campaigns. The ROC curves show how the models ranked campaigns across decision thresholds.
+
+![Historical CatBoost test confusion matrix and competing models’ ROC curves](docs/readme-figures/catboost-evaluation.png)
+
+Choosing a threshold of 0.54 from cross-validation predictions yielded 70.68% test accuracy. The headline 71.01% uses the default threshold of 0.50. This experiment used a different cohort, features and split from the dashboard evaluation below, so the gap between headline scores cannot establish which algorithm performs better. [Historical experiment and U.S. protocol](docs/06_training_comparison.md)
+
+![Classification metrics across candidate thresholds for the historical model](docs/readme-figures/threshold.png)
+
+### U.S. dashboard model
 
 | U.S. model | Accuracy | ROC-AUC | Success F1 | Failure recall |
 |---|---:|---:|---:|---:|
@@ -84,9 +136,31 @@ The team compared previously explored settings using three stratified outer fold
 
 **What worked.** HGB led on accuracy and ranking, though its accuracy advantage over Logistic Regression was only 0.29 percentage points. Random Forest caught about seven more failures per 100 actual failures than HGB. That trade-off matters if the dashboard’s main purpose becomes flagging risky plans.
 
+The U.S. model correctly flagged 6,814 of the 12,229 campaigns that failed. It labeled the remaining 5,415 as successful. For a creator using the dashboard, that is the practical limit of a reassuring prediction. [U.S. validation notebook](notebooks/06_us_validation.ipynb)
+
+![Selected U.S. HGB confusion matrix on pooled outer validation folds](docs/readme-figures/us-errors.png)
+
+### Which creators are most likely to miss a warning?
+
+The U.S. model caught **22.60%** of actual failures in Music and **81.41%** in Publishing. It caught **11.57%** of failures among campaigns with recorded goals up to 1,000, versus **90.43%** for goals above 10,000 through 50,000. A Music creator or a creator with a small goal could therefore receive a reassuring prediction even when the campaign would ultimately fail. The analysis included groups with at least 100 campaigns and at least 20 examples of each outcome. These descriptive gaps warrant follow-up because campaign mix and underlying success rates differ across groups. Demographic fairness remains unverified. [Subgroup error analysis](docs/final_model_selection.md)
+
+### Which inputs shaped the predictions?
+
+In a separate baseline HGB analysis, shuffling funding goal across validation campaigns reduced ROC-AUC by 0.0902 on average. Shuffling subcategory reduced it by 0.0619, followed by location (0.0254) and duration (0.0251). Goal carried the most ranking information in that experiment. The size of the drop measures model reliance and cannot predict the benefit of lowering an individual creator’s goal. [Interpretability notebook](notebooks/07_interpretability.ipynb)
+
+### How much do additional inputs help?
+
+Holding the U.S. cohort and HGB model fixed, encoding city frequency raised development accuracy from 66.93% to 67.70%. Adding reward count to the baseline reached 70.15%. The historical scrape leaves open whether the recorded rewards match the tiers offered at launch, so reward-based estimates remain exploratory. [Feature experiment report](docs/launch_feature_experiment_report.md)
+
+![Paired outer-fold accuracy comparisons for candidate launch features](docs/launch_feature_results/paired_accuracy.png)
+
+Across four boosted-tree algorithms, the exploratory reward-ladder feature set produced accuracies between 71.00% and 71.17% at the 0.5 threshold. On the conservative inputs, the same four algorithms ranged from 66.93% to 67.13%. In these folds, changing the available campaign details mattered more for accuracy than switching boosting libraries. [Algorithm results by feature set](docs/additional_model_results/summary.csv)
+
+![Paired accuracy comparison across boosting algorithms and feature sets](docs/additional_model_results/paired_accuracy.png)
+
 **Where the evidence is weaker.** The experimental international Logistic Regression achieved 60.41% accuracy on 1,427 training campaigns, below the 60.97% majority baseline. The mixed model achieved 62.23% on 29,288 training campaigns. Both used five-fold development validation and excluded monetary inputs because currencies were uncertain. Mixed includes U.S., international and unresolved locations. [Experimental model results](docs/historical_scope_models.md)
 
-## Code highlights
+### Code guide
 
 | File or directory | Role |
 |---|---|
@@ -97,16 +171,23 @@ The team compared previously explored settings using three stratified outer fold
 | [notebooks](notebooks/) | Contains data exploration, preparation, model comparisons and evaluation. |
 | [tests](tests/) | Checks preprocessing, prediction and dashboard integration. |
 
-## Next steps
+## 🚀 Next Steps
 
 - Evaluate the frozen model on newer, timestamped launch records with verified currency and duration. Check calibration before interpreting a displayed percentage as an individual campaign’s odds.
 - Measure missed failures across categories and locations, especially groups with few training examples.
 - Test historical peer comparisons and goal or duration scenarios with creators. The dashboard estimates historical associations. Whether acting on a suggestion improves funding outcomes remains an open question.
 
-## License and contributions
+## 📝 License
 
 The team’s custom license permits personal educational reference, portfolio review and attributed discussion. Modification and redistribution require prior written permission. Third-party data and software retain their own terms. [Project license](LICENSE) · [Contribution guide](CONTRIBUTING.md)
 
-## Acknowledgements
+## 📄 References
+
+- The original campaign records and field definitions underpin the cohort and feature choices. [Kickstarter dataset](https://www.kaggle.com/datasets/parienza/kickstarter) · [Team data dictionary](data/data_dictionary.md)
+- The challenge brief sets out the prediction and recommendation objectives. [AI Studio challenge brief](Challenge-Project-Overview.md)
+- The historical experiment records the CatBoost tuning trials, test metrics and threshold comparison. [Zasha’s evaluation notebook](notebooks/06_evaluation_and_tuning.ipynb)
+- The dashboard model report documents feature eligibility, candidate selection, subgroup errors and the limits of reserved-set evaluation. [U.S. model selection report](docs/final_model_selection.md)
+
+## 🙏 Acknowledgements
 
 Thank you to Challenge Advisor Parth Rana, AI Studio Coach Darshan Ugale, Break Through Tech AI Studio and State Street’s challenge sponsors for supporting Team 1C.
