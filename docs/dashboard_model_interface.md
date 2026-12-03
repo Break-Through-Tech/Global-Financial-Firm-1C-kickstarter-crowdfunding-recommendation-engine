@@ -1,5 +1,7 @@
 # Dashboard model interface
 
+Historical handoff. For the current dashboard see [final application validation](final_application_validation.md).
+
 | Mode | Artifact | User inputs | Output status |
 |---|---|---|---|
 | U.S. prediction | `models/us_primary_model_v1.joblib` plus sibling metadata | goal, duration, category, subcategory, location | Frozen primary HGB v1, threshold .5 |

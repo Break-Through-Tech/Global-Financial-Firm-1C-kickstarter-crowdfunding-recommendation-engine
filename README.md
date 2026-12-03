@@ -15,7 +15,7 @@ Team 1C · Break Through Tech AI Studio · Fall 2026
 ## 🎯 Project Highlights
 
 - Zasha Benites’s CatBoost model reached **71.01% accuracy** on 12,590 test campaigns in the historical combined dataset. It identified 80% of funded campaigns and 60% of failures. [Evaluation notebook](notebooks/06_evaluation_and_tuning.ipynb)
-- Compared four classifiers on the same 26,945 U.S. training campaigns and selected histogram-based gradient boosting for the dashboard.
+- Compared four classifiers on the same 26,945 U.S. training campaigns and selected histogram-based gradient boosting for the conservative five-input workflow.
 - Reached **66.93% development accuracy** using goal, duration, category, subcategory and listed location. The model identified **55.72% of failed campaigns**, an important limit for a creator seeking an early warning.
 - Delivered a dashboard that loads frozen models locally and offers experimental international and mixed-cohort estimates.
 
@@ -36,7 +36,11 @@ The runtime pins match the frozen model: scikit-learn 1.9.1, NumPy 2.5.3, pandas
 
 In Windows PowerShell, create the environment with `py -3.12 -m venv .venv-dashboard` and activate it with `.\.venv-dashboard\Scripts\Activate.ps1`. Run the install and Streamlit commands above.
 
-**Try a campaign.** Select U.S. prediction and enter Music / Rock, Austin, TX, a goal of 5000 and a duration of 30 days. The saved model returns **59.75%** and labels the plan **Successful** at its 0.5 threshold. This example checks that the dashboard loaded the expected model. Each mode requires its matching model and metadata in `models/`. [Deployment and troubleshooting](docs/streamlit_integration_handoff.md)
+**Try the dashboard.** U.S. mode runs Zasha’s saved online CatBoost pipeline. It uses the proposed title, reward ladder and launch month along with campaign details. Nitya’s interface shows the class, grouped SHAP drivers, a hypothetical budget and duration comparison, and training-group medians. International and mixed modes each use a separate frozen logistic regression without funding inputs. The conservative HGB remains available for research.
+
+For Streamlit Community Cloud, select Python 3.12, the reviewed branch and root entrypoint `app.py`. Keep the tracked model directories, metadata, benchmark CSV and Python modules together. No secret is required. Optional Gemini commentary needs a server-side API_KEY and explicit selection in the form.
+
+[Rehearsed demo](docs/final_presentation_demo.md) · [Engineering validation and hosting status](docs/final_application_validation.md)
 
 ### Reproduce the U.S. development results
 
@@ -56,7 +60,7 @@ For interactive exploration, run `python -m jupyter lab` and open the EDA notebo
 
 ## 🏗️ Project Overview
 
-Can a creator assess a Kickstarter plan before the first pledge arrives? For State Street’s Fall 2026 Break Through Tech AI Studio challenge, Team 1C built a dashboard that estimates whether a campaign will reach its funding goal. A creator enters a funding goal, duration, category, subcategory and location. The primary U.S. model returns a score and classifies the plan at a 0.50 threshold. [Challenge brief](Challenge-Project-Overview.md) · [Dashboard model interface](docs/dashboard_model_interface.md)
+Can a creator assess a Kickstarter plan before the first pledge arrives? For State Street’s Fall 2026 Break Through Tech AI Studio challenge, Team 1C built a dashboard that estimates whether a campaign will reach its funding goal. A creator enters a funding goal, duration, category, subcategory and location. The primary U.S. model returns a score and classifies the plan at a 0.50 threshold. [Challenge brief](Challenge-Project-Overview.md) · [Dashboard contracts](docs/final_application_validation.md)
 
 The decision has two costs. A missed warning can leave a creator confident in a plan that falls short. A false alarm can prompt them to reconsider a viable campaign. That trade-off is why the team reports how often the model catches failures alongside overall accuracy. State Street supplied the challenge context. The analysis uses historical Kickstarter campaign data.
 
@@ -121,11 +125,11 @@ CatBoost improved accuracy by **16.28 percentage points** over always predicting
 
 ![Historical CatBoost test confusion matrix and competing models’ ROC curves](docs/readme-figures/catboost-evaluation.png)
 
-Choosing a threshold of 0.54 from cross-validation predictions yielded 70.68% test accuracy. The headline 71.01% uses the default threshold of 0.50. This experiment used a different cohort, features and split from the dashboard evaluation below, so the gap between headline scores cannot establish which algorithm performs better. [Historical experiment and U.S. protocol](docs/06_training_comparison.md)
+Choosing a threshold of 0.54 from cross-validation predictions yielded 70.68% test accuracy. The headline 71.01% uses the default threshold of 0.50. This experiment used a different cohort, features and split from the conservative U.S. evaluation below, so the gap between headline scores cannot establish which algorithm performs better. [Historical experiment and U.S. protocol](docs/06_training_comparison.md)
 
 ![Classification metrics across candidate thresholds for the historical model](docs/readme-figures/threshold.png)
 
-### U.S. dashboard model
+### Conservative U.S. HGB research model
 
 | U.S. model | Accuracy | ROC-AUC | Success F1 | Failure recall |
 |---|---:|---:|---:|---:|
@@ -136,7 +140,7 @@ Choosing a threshold of 0.54 from cross-validation predictions yielded 70.68% te
 
 **What worked.** HGB led on accuracy and ranking, though its accuracy advantage over Logistic Regression was only 0.29 percentage points. Random Forest caught about seven more failures per 100 actual failures than HGB. That trade-off matters if the dashboard’s main purpose becomes flagging risky plans.
 
-The U.S. model correctly flagged 6,814 of the 12,229 campaigns that failed. It labeled the remaining 5,415 as successful. For a creator using the dashboard, that is the practical limit of a reassuring prediction. [U.S. validation notebook](notebooks/06_us_validation.ipynb)
+The U.S. model correctly flagged 6,814 of the 12,229 campaigns that failed. It labeled the remaining 5,415 as successful. These counts describe errors in conservative HGB development validation. [U.S. validation notebook](notebooks/06_us_validation.ipynb)
 
 ![Selected U.S. HGB confusion matrix on pooled outer validation folds](docs/readme-figures/us-errors.png)
 
@@ -165,7 +169,7 @@ Across four boosted-tree algorithms, the exploratory reward-ladder feature set p
 | File or directory | Role |
 |---|---|
 | [app.py](app.py) | Collects a campaign plan and displays the selected model’s estimate. |
-| [utils/us_prediction.py](utils/us_prediction.py) | Checks the saved U.S. model and metadata and serves predictions. |
+| [utils/us_prediction.py](utils/us_prediction.py) | Validates U.S. planning inputs and loads the conservative research HGB. |
 | [utils/preprocessing.py](utils/preprocessing.py) | Implements the transformations shared by training and prediction. |
 | [utils/us_modeling.py](utils/us_modeling.py) | Reconstructs training membership from saved campaign IDs. |
 | [notebooks](notebooks/) | Contains data exploration, preparation, model comparisons and evaluation. |
@@ -186,7 +190,7 @@ The team’s custom license permits personal educational reference, portfolio re
 - The original campaign records and field definitions underpin the cohort and feature choices. [Kickstarter dataset](https://www.kaggle.com/datasets/parienza/kickstarter) · [Team data dictionary](data/data_dictionary.md)
 - The challenge brief sets out the prediction and recommendation objectives. [AI Studio challenge brief](Challenge-Project-Overview.md)
 - The historical experiment records the CatBoost tuning trials, test metrics and threshold comparison. [Zasha’s evaluation notebook](notebooks/06_evaluation_and_tuning.ipynb)
-- The dashboard model report documents feature eligibility, candidate selection, subgroup errors and the limits of reserved-set evaluation. [U.S. model selection report](docs/final_model_selection.md)
+- The conservative HGB report documents feature eligibility, candidate selection, subgroup errors and the limits of reserved-set evaluation. [U.S. model selection report](docs/final_model_selection.md)
 
 ## 🙏 Acknowledgements
 

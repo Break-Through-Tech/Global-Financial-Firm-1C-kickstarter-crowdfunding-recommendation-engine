@@ -21,3 +21,17 @@ class USModelingIntegrationTests(unittest.TestCase):
         self.assertEqual(len(X), len(y))
         self.assertNotIn('status', X.columns)
         self.assertNotIn('target', X.columns)
+
+    @unittest.skipUnless(all(path.is_file() for path in REQUIRED), 'official training data unavailable')
+    def test_published_benchmark_groups(self):
+        import pandas as pd
+        from utils.us_recommendation_research import MIN_GROUP_ROWS
+        rows, _, _ = load_us_training_data(ROOT)
+        published = pd.read_csv(Path(__file__).resolve().parents[1] / 'models/us_benchmarks_v1.csv',
+                                keep_default_na=False)
+        for keys in [['category'], ['category', 'subcategory']]:
+            baseline = published[published.subcategory.eq('') == (len(keys) == 1)]
+            expected = rows.groupby(keys).agg(n=('goal', 'size'), goal=('goal', 'median'),
+                                               duration=('duration', 'median'))
+            pd.testing.assert_frame_equal(baseline.set_index(keys)[['n', 'goal', 'duration']].sort_index(),
+                                          expected[expected.n >= MIN_GROUP_ROWS].sort_index())

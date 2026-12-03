@@ -1,5 +1,7 @@
 # Streamlit integration handoff
 
+Historical handoff. For the current dashboard see [final application validation](final_application_validation.md).
+
 Reviewed November 17, 2026. Branch `fix/streamlit-model-integration` starts at verified public main `d9caa1360fc7e8283c8201381fea8a60309b2d5f`. SSH fetch failed authentication; public HTTPS fetch confirmed the same revision as `origin/main`. Starting branch was `feat/launch-feature-experiments` at `b435a62`. Existing untracked research files were preserved and are outside this change. Nothing was committed, pushed, merged, published or deployed.
 
 ## Findings and integration changes

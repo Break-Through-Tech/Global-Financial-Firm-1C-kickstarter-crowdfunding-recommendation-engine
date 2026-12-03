@@ -1,0 +1,63 @@
+category,n,goal,duration,subcategory
+Art,2328,2671.0,30.04,
+Comics,643,3000.0,35.0,
+Dance,435,2500.0,32.0,
+Design,999,6000.0,31.04,
+Fashion,663,4000.0,30.0,
+Film & Video,7991,5000.0,33.0,
+Food,875,8000.0,30.94,
+Games,975,5000.0,31.48,
+Music,6641,3000.0,32.32,
+Photography,784,3000.0,31.97,
+Publishing,2613,3500.0,31.0,
+Technology,467,10000.0,32.52,
+Theater,1531,2500.0,30.97,
+Art,627,2500.0,31.5,Art
+Art,97,2011.11,30.0,Conceptual Art
+Art,85,2500.0,30.0,Digital Art
+Art,122,2550.0,32.925,Illustration
+Art,261,3000.0,30.0,Mixed Media
+Art,283,2692.0,30.94,Painting
+Art,303,2500.0,30.0,Performance Art
+Art,322,3000.0,30.0,Public Art
+Art,228,3375.0,31.0,Sculpture
+Comics,643,3000.0,35.0,Comics
+Dance,435,2500.0,32.0,Dance
+Design,155,1800.0,30.0,Crafts
+Design,158,7500.0,32.47,Design
+Design,104,2000.0,30.0,Graphic Design
+Design,582,10000.0,32.905,Product Design
+Fashion,663,4000.0,30.0,Fashion
+Film & Video,246,5750.0,39.519999999999996,Animation
+Film & Video,2172,8000.0,39.67,Documentary
+Film & Video,1512,5000.0,34.91,Film & Video
+Film & Video,915,8000.0,35.0,Narrative Film
+Film & Video,2467,3000.0,30.04,Short Film
+Film & Video,679,4500.0,31.34,Webseries
+Food,875,8000.0,30.94,Food
+Games,332,5000.0,33.19,Board & Card Games
+Games,160,3000.0,31.93,Games
+Games,483,7000.0,30.48,Video Games
+Music,277,3000.0,31.53,Classical Music
+Music,643,3000.0,31.0,Country & Folk
+Music,179,2300.0,30.44,Electronic Music
+Music,276,3000.0,35.0,Hip-Hop
+Music,1202,2500.0,33.205,Indie Rock
+Music,283,4000.0,33.85,Jazz
+Music,1973,3000.0,32.22,Music
+Music,477,3500.0,31.0,Pop
+Music,1108,2500.0,32.980000000000004,Rock
+Music,223,4000.0,34.0,World Music
+Photography,784,3000.0,31.97,Photography
+Publishing,174,3200.0,30.0,Art Book
+Publishing,354,4000.0,30.085,Children's Book
+Publishing,629,2800.0,30.0,Fiction
+Publishing,218,3675.0,35.370000000000005,Journalism
+Publishing,541,5000.0,30.04,Nonfiction
+Publishing,171,4000.0,31.94,Periodical
+Publishing,139,2000.0,31.54,Poetry
+Publishing,387,3500.0,32.0,Publishing
+Technology,104,7500.0,31.905,Open Hardware
+Technology,142,7159.0,40.0,Open Software
+Technology,221,10000.0,30.64,Technology
+Theater,1531,2500.0,30.97,Theater

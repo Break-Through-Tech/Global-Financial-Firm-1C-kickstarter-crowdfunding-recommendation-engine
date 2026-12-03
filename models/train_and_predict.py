@@ -224,6 +224,8 @@ def save_model(pipe, path=None):
 
 def predict_campaign(pipe, features):
     X = pd.DataFrame([features]) if isinstance(features, dict) else features
+    if list(pipe.classes_) != [0, 1]:
+        raise ValueError("Unexpected success class labels in saved pipeline")
     return pipe.predict_proba(X[RAW_COLUMNS])[:, 1]
 
 def load_model(path):

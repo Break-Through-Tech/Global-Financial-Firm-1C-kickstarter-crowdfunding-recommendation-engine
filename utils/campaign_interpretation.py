@@ -29,7 +29,7 @@ FEATURE_LABELS = {
 }
 
 SYSTEM_PROMPT = """You are a friendly Kickstarter campaign coach. A creator just ran their campaign idea
-through a CatBoost model trained on about 38,000 U.S. Kickstarter campaigns from 2009 to 2012.
+through a CatBoost model trained on historical U.S. Kickstarter campaigns from 2009 to 2012.
 Explain what the prediction means in plain language, using only the numbers you are given.
 
 A positive push moved the prediction toward success and a negative push moved it toward failure.
@@ -42,7 +42,7 @@ Write in Markdown with these parts:
 **What is holding it back** - the strongest negative drivers.
 **Things to try** - two or three specific, realistic changes tied to the drivers.
 
-Keep it under 250 words. The model has around 70% accuracy, so never promise an outcome,
+Keep it under 250 words. Never promise an outcome or claim that a change causes success,
 and mention once that the data is historical."""
 
 
@@ -74,9 +74,9 @@ def describe_value(feature, engineered_row, campaign):
         case "log_min_tier" | "log_max_tier" | "log_median_tier":
             return f"${np.expm1(value):,.0f}"
         case "tier_spread":
-            return f"priciest tier is about {np.exp(value):,.0f}x the cheapest"
+            return f"priciest tier is about {np.expm1(engineered_row["log_max_tier"]) / np.expm1(engineered_row["log_min_tier"]):,.1f}x the cheapest"
         case "entry_vs_goal":
-            return f"cheapest reward is {np.exp(value):.2%} of the goal"
+            return f"cheapest reward is {np.expm1(engineered_row["log_min_tier"]) / campaign["goal"]:.2%} of the goal"
         case "launch_month":
             return pd.Timestamp(campaign["launch"]).strftime("%B")
         case "name_len":
