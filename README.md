@@ -1,6 +1,8 @@
 # Kickstarter Campaign Success Prediction for State Street
 
-## Project overview
+Streamlit app: https://1c-kickstarter-recommendation-engine.streamlit.app/
+
+Break Through Tech AI Studio, Fall 2026, State Street challenge. This project does not use State Street data. See [the challenge brief](Challenge-Project-Overview.md) and the existing [custom license](LICENSE).
 
 Can a creator assess a Kickstarter plan before the first pledge arrives? For State Street’s Fall 2026 Break Through Tech AI Studio challenge, Team 1C built a Streamlit dashboard that estimates campaign success from five details a creator can enter when planning a launch. The project illustrates a financial decision under uncertainty: a missed warning can leave a creator confident in an unrealistic funding target. The project uses historical Kickstarter records. [Challenge brief](Challenge-Project-Overview.md)
 
