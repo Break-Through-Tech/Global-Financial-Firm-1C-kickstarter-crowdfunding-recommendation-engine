@@ -118,7 +118,7 @@ class HistoricalViewTests(unittest.TestCase):
             historical_load.assert_not_called()
             train.assert_not_called()
             app.radio[0].set_value('U.S. prediction').run(timeout=30)
-            self.assertEqual(len(app.number_input), 2)
+            self.assertEqual(len(app.number_input), 4)
             self.assertEqual(len(app.metric), 0)
 
 
@@ -162,6 +162,8 @@ class StreamlitTests(unittest.TestCase):
 
     def submit(self, app, name='Indie Album', category='Music', subcategory='Rock',
                location='Austin, TX', goal=5000, rewards='$10,$25,$100,$500'):
+        if app.checkbox:
+            app.checkbox[0].set_value(True)
         app.text_input[0].set_value(name)
         app.text_input[1].set_value(category)
         app.text_input[2].set_value(subcategory)
@@ -180,7 +182,7 @@ class StreamlitTests(unittest.TestCase):
         self.assertEqual([item.label for item in app.text_input],
                          ['Campaign Name', 'Category', 'Subcategory', 'Location', 'Reward Levels'])
         self.assertEqual([item.label for item in app.date_input], ['Launch Date'])
-        self.assertTrue(any('70.4% accuracy' in item.value for item in app.info))
+        self.assertTrue(any('uncalibrated' in item.value for item in app.info))
 
     def test_examples_match_direct_without_training(self):
         pipeline = load_model(ONLINE_MODEL)
@@ -218,16 +220,49 @@ class StreamlitTests(unittest.TestCase):
         app = self.submit(self.open_app(), goal=0)
         self.assertGreaterEqual(app.number_input[0].value, 1)
 
-    def test_unloadable_model_is_retrained_and_saved(self):
-        pipeline = load_model(ONLINE_MODEL)
-        with patch('models.train_and_predict.load_model', side_effect=AttributeError('old sklearn pickle')), \
-                patch('models.train_and_predict.train_online_model', return_value=pipeline) as train, \
-                patch('models.train_and_predict.save_model') as save:
+    def test_unloadable_model_fails_without_training(self):
+        with patch('models.train_and_predict.load_model', side_effect=ValueError('wrong version')), \
+                patch('models.train_and_predict.train_online_model') as train:
             app = self.submit(self.open_app())
-            train.assert_called_once_with(scope='us')
-            save.assert_called_once_with(pipeline, ONLINE_MODEL)
-        self.assertTrue(any('retraining' in item.value for item in app.warning))
-        self.assertTrue(any(metric.label == 'Probability of Success' for metric in app.metric))
+        train.assert_not_called()
+        self.assertTrue(any('wrong version' in item.value for item in app.error))
+
+    def test_scenario_budget_outside_comparison_range(self):
+        app = self.submit(self.open_app(), goal=100000)
+        self.assertTrue(any('alternative goal between' in message.value for message in app.warning))
+        self.assertFalse(any(metric.label == 'Hypothetical probability' for metric in app.metric))
+
+    def test_invalid_us_location_and_rewards(self):
+        for location, rewards in [('Toronto, Canada', '$10'), (', TX', '$10'), ('TX', '10,25')]:
+            app = self.submit(self.open_app(), location=location, rewards=rewards)
+            self.assertTrue(app.error)
+            self.assertFalse(any(metric.label == 'Probability of Success' for metric in app.metric))
+
+    def test_scenario_and_benchmark(self):
+        app = self.open_app()
+        app.number_input[2].set_value(7500.0)
+        app.number_input[3].set_value(45)
+        app = self.submit(app)
+        campaign = self.campaign_for(app, 'Indie Album', 'Music', 'Rock', 'Austin, TX',
+                                     7500, '$10,$25,$100,$500')
+        import pandas as pd
+        direct = load_model(ONLINE_MODEL).predict_proba(pd.DataFrame([dict(campaign, duration=45)]))[0, 1]
+        self.assertEqual(app.metric[-1].value, f'{direct:.2%}')
+        self.assertTrue(any('1,108 historical' in item.value for item in app.markdown))
+
+    def test_experimental_modes(self):
+        from utils.historical_prediction import historical_campaign_frame, load_historical_predictor
+        for scope, location in [('international', 'Toronto, Canada'), ('mixed', 'CA')]:
+            app = self.open_app()
+            app.radio[0].set_value(f'{scope.capitalize()} (experimental)').run()
+            for field, value in zip(app.text_input[1:], ['Music', 'Rock', location]):
+                field.set_value(value)
+            app.button[0].click().run()
+            pipe, _ = load_historical_predictor(ROOT / f'models/{scope}_historical_v1.joblib', scope)
+            frame = historical_campaign_frame(dict(category='Music', subcategory='Rock',
+                                                    duration=30, location=location), scope)
+            self.assertEqual(app.metric[2].value, f'{pipe.predict_proba(frame)[0, 1]:.2%}')
+            self.assertTrue(app.warning)
 
     def test_missing_model_and_training_data_message(self):
         with patch('models.train_and_predict.load_model', side_effect=FileNotFoundError), \
@@ -246,7 +281,7 @@ class StreamlitTests(unittest.TestCase):
         with patch('utils.campaign_interpretation.init_chat_model') as init_chat_model:
             app = self.submit(self.open_app(api_key=''))
             init_chat_model.assert_not_called()
-        self.assertTrue(any('API_KEY' in item.value for item in app.info))
+        self.assertTrue(not app.checkbox)
 
     def test_interpretation_gets_prediction_and_drivers(self):
         fake_llm = FakeLlm()
@@ -271,7 +306,7 @@ class StreamlitTests(unittest.TestCase):
             app = self.submit(self.open_app(api_key='test-key'))
         self.assertEqual(len(failing_llm.received_messages), 3)
         self.assertEqual(list(app.error), [])
-        self.assertTrue(any('quota exceeded' in item.value for item in app.warning))
+        self.assertTrue(any('unavailable' in item.value for item in app.warning))
         self.assertTrue(any(metric.label == 'Probability of Success' for metric in app.metric))
 
     def test_interpretation_retries_after_a_busy_model(self):

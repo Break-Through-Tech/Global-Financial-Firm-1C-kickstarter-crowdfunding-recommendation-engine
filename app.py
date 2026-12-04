@@ -1,4 +1,7 @@
 
+import hashlib
+import re
+import pandas as pd
 import os
 import time
 from datetime import date
@@ -6,9 +9,10 @@ from pathlib import Path
 
 import streamlit as st
 from dotenv import dotenv_values
-from models.train_and_predict import load_model, predict_campaign, save_model, train_online_model
+from models.train_and_predict import load_model, predict_campaign
 from utils.campaign_interpretation import (DEFAULT_GEMINI_MODEL, build_llm, explain_prediction,
                                            interpretation_messages, stream_interpretation)
+from utils.us_prediction import campaign_frame
 from utils.historical_prediction import (MODEL_HASHES, historical_campaign_frame,
                                          load_historical_predictor, predict_historical)
 
@@ -34,16 +38,31 @@ ENV_FILE = Path(__file__).parent / ".env"
 
 @st.cache_resource(show_spinner="Loading the CatBoost model...")
 def load_online_predictor():
-    try:
-        return load_model(ONLINE_MODEL_PATH)
-    except FileNotFoundError:
-        pass
-    except Exception as error:
-        st.warning(f"Saved model could not be loaded ({type(error).__name__}), retraining it now.")
+    digest = hashlib.sha256(ONLINE_MODEL_PATH.read_bytes()).hexdigest()
+    if digest != "8668771dcb443058cd1fe23870051b261752a428ec01554a728fa5b933ac0f7c":
+        raise ValueError("U.S. model version differs from the reviewed artifact")
+    return load_model(ONLINE_MODEL_PATH)
 
-    pipeline = train_online_model(scope="us")
-    save_model(pipeline, ONLINE_MODEL_PATH)
-    return pipeline
+
+@st.cache_data
+def load_benchmarks():
+    return pd.read_csv(Path(__file__).parent / "models/us_benchmarks_v1.csv", keep_default_na=False)
+
+
+def show_benchmark(campaign):
+    groups = load_benchmarks()
+    category = groups[groups.category == campaign["category"]]
+    match = category[category.subcategory == campaign["subcategory"]]
+    if match.empty:
+        match = category[category.subcategory == ""]
+    if match.empty:
+        st.caption("Historical comparison unavailable for this category.")
+        return
+    row = match.iloc[0]
+    st.write(f"Among {row.n:,} historical U.S. training campaigns in "
+             f"{row.category} / {row.subcategory or 'all subcategories'}, "
+             f"the median recorded goal was {row.goal:,.0f} and median duration was "
+             f"{row.duration:.1f} days. Historical currency comparability is assumed.")
 
 
 def read_setting(name, default=None):
@@ -71,8 +90,8 @@ def show_ai_interpretation(campaign, probability, threshold, drivers=None, scope
         write_interpretation(load_llm(api_key, model_name), messages)
         st.caption(f"Written by {model_name} from the prediction and feature importance above. "
                    "Treat it as a starting point, not advice.")
-    except Exception as error:
-        st.warning(f"The AI interpretation is unavailable right now ({type(error).__name__}: {error}).")
+    except Exception:
+        st.warning("The optional AI interpretation is unavailable right now.")
 
 
 def write_interpretation(llm, messages, attempts=3):
@@ -263,13 +282,12 @@ st.write(
 if scope is None:
     st.caption(
         "Use exact training category names, such as Music / Rock or Art / Painting. "
-        "Unseen categories fall back to an 'other' bucket. Location accepts ST or City, ST. "
+        "Unseen category names have no matching indicator. Location accepts ST or City, ST. "
         "Reward levels are dollar amounts separated by commas, such as $10,$25,$100."
     )
     st.info(
-        "CatBoost model on 2009–2012 U.S. campaigns. On a held-out 20% of campaigns it scored "
-        "about 70.4% accuracy and 0.766 ROC-AUC. Probabilities are uncalibrated and the "
-        "AI interpretation is generated from the model's own feature importance."
+        "CatBoost estimate from 2009–2012 U.S. listed campaigns. Probabilities are uncalibrated. "
+        "Historical reward tiers may have changed after launch."
     )
 else:
     st.warning(
@@ -339,7 +357,16 @@ with st.form("campaign_form"):
             )
             launch_date = st.date_input("Launch Date", value=date.today())
 
+    if scope is None:
+        with st.expander("Compare a hypothetical plan"):
+            st.caption("Compare goals within half to twice your budget and durations of 1 to 60 days.")
+            alternate_goal = st.number_input("Alternative goal ($)", 1.0, value=6000.0)
+            alternate_days = st.number_input("Alternative duration (days)", 1, 60, 30)
+
     st.markdown("---")
+
+    if scope is None and read_setting("API_KEY"):
+        st.checkbox("Send campaign details to Gemini for optional commentary", key="use_ai")
 
     submitted = st.form_submit_button(
         "Analyze campaign",
@@ -404,7 +431,6 @@ if submitted:
             "launch": launch_date.isoformat() if scope is None else None,
         }
         drivers = None
-        scope_note = None
 
         st.divider()
         st.markdown("### Campaign Success Prediction")
@@ -413,6 +439,12 @@ if submitted:
             with st.spinner("Analyzing your campaign..."):
 
                 if scope is None:
+                    campaign_frame(campaign)
+                    amount = r"\$(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+                    rewards = campaign["reward levels"]
+                    if rewards and (not re.fullmatch(fr"{amount}(?:,\s*{amount})*", rewards)
+                                    or any(float(v[1:].replace(",", "")) <= 0 for v in re.findall(amount, rewards))):
+                        raise ValueError("Enter positive reward amounts such as $10,$25,$100.")
                     online_predictor = load_online_predictor()
                     probability = float(predict_campaign(online_predictor, campaign)[0])
                     result = {
@@ -478,10 +510,6 @@ if submitted:
                 )
                 for message in result['warnings']:
                     st.warning(message)
-                scope_note = (f"This estimate comes from an experimental {scope} baseline model "
-                              f"with {validation['accuracy']:.0%} cross-validated accuracy, "
-                              "not the U.S. CatBoost model, and it ignores the funding goal.")
-
             if drivers is not None:
                 st.markdown("#### What Moved This Prediction")
                 top_drivers = drivers.head(8)
@@ -493,7 +521,25 @@ if submitted:
                         "overall_importance": "Overall importance (%)"}),
                     hide_index=True, width="stretch")
 
-            show_ai_interpretation(campaign, probability, result["threshold"], drivers, scope_note)
+            if scope is None:
+                st.caption("SHAP pushes are contributions to the model score in log-odds.")
+                show_benchmark(campaign)
+                alternative = dict(campaign, goal=alternate_goal, duration=alternate_days)
+                campaign_frame(alternative)
+                if not 0.5 * goal <= alternate_goal <= 2 * goal:
+                    st.warning("Choose an alternative goal between half and twice your original budget "
+                               "for a nearby comparison.")
+                else:
+                    scenario = float(predict_campaign(online_predictor, alternative)[0])
+                    st.metric("Hypothetical probability", f"{scenario:.2%}",
+                              f"{100 * (scenario - probability):+.2f} percentage points")
+                    st.write(f"At a goal of ${alternate_goal:,.2f} over {alternate_days} days, "
+                             "the estimate reflects historical associations. Check that the goal covers "
+                             "production and delivery costs before changing your plan.")
+                if abs(probability - SUCCESS_THRESHOLD) <= 0.05:
+                    st.info("This estimate is within five percentage points of the classification threshold.")
+                if read_setting("API_KEY") and st.session_state.get("use_ai"):
+                    show_ai_interpretation(campaign, probability, result["threshold"], drivers)
 
         except FileNotFoundError:
             st.error(
