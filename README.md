@@ -1,8 +1,10 @@
-# Kickstarter Campaign Success Prediction for State Street
+# Kickstarter Campaign Recommendation Engine for State Street
 
 Team 1C · Break Through Tech AI Studio · Fall 2026
 
-[Open the Kickstarter campaign advisor](https://1c-kickstarter-recommendation-engine.streamlit.app/)
+Compare a proposed Kickstarter budget and timeline before launch. The U.S. advisor scores the original plan and a hypothetical alternative, explains which inputs shaped the estimate, and shows median goals and durations for comparable historical campaigns.
+
+[Open the dashboard](https://1c-kickstarter-recommendation-engine.streamlit.app/) · [Follow the two-minute demo](docs/final_presentation_demo.md) · [Read the validation results](docs/final_application_validation.md)
 
 ### 👥 Team Members
 
@@ -36,11 +38,32 @@ The runtime pins match the frozen model: scikit-learn 1.9.1, NumPy 2.5.3, pandas
 
 In Windows PowerShell, create the environment with `py -3.12 -m venv .venv-dashboard` and activate it with `.\.venv-dashboard\Scripts\Activate.ps1`. Run the install and Streamlit commands above.
 
-**Try the dashboard.** U.S. mode runs Zasha’s saved online CatBoost pipeline. It uses the proposed title, reward ladder and launch month along with campaign details. Nitya’s interface shows the class, grouped SHAP drivers, a hypothetical budget and duration comparison, and training-group medians. International and mixed modes each use a separate frozen logistic regression without funding inputs. The conservative HGB remains available for research.
+### Try a campaign
 
-For Streamlit Community Cloud, select Python 3.12, the reviewed branch and root entrypoint `app.py`. Keep the tracked model directories, metadata, benchmark CSV and Python modules together. No secret is required. Optional Gemini commentary needs a server-side API_KEY and explicit selection in the form.
+Select **U.S. prediction**. Enter **Indie Album**, **Music / Rock**, **Austin, TX**, a **$5,000** goal, **30 days**, rewards of `$10,$25,$100,$500`, and launch date **March 1, 2026**. Under **Compare a hypothetical plan**, enter **$6,000** and **30 days**, then select **Analyze campaign**.
 
-[Rehearsed demo](docs/final_presentation_demo.md) · [Engineering validation and hosting status](docs/final_application_validation.md)
+| Plan | Estimated success | Predicted outcome at 50% |
+|---|---:|---|
+| Original, $5,000 over 30 days | 42.82% | Failed |
+| Alternative, $6,000 over 30 days | 39.17% | Failed |
+
+The higher target scores 3.65 percentage points lower. In the historical U.S. training group, 1,108 Music / Rock campaigns had a median recorded goal of 2,500 and a median duration of 33 days. The creator can weigh those figures against the cost of recording and fulfilling rewards. The scenario measures how the model responds to a different goal. It cannot establish what changing the goal would cause.
+
+### Dashboard modes
+
+| Mode | Saved model | What the creator sees |
+|---|---|---|
+| U.S. prediction | Zasha’s online CatBoost pipeline | Estimated outcome, grouped SHAP contributions, budget and duration scenarios, and historical benchmarks where enough campaigns are available |
+| International (experimental) | International logistic regression | Historical estimate for a named non-U.S. location using duration, category, subcategory and region |
+| Mixed (experimental) | Mixed-cohort logistic regression | Historical estimate for a supported U.S. or international location using the same four inputs |
+
+Both experimental modes omit monetary inputs because source currencies are uncertain. Anna’s conservative five-input HGB and Zasha’s historical combined-cohort CatBoost experiment have separate evaluation results below.
+
+### Validation and deployment
+
+The final local suite passed **117 tests** with zero failures or skips. Dashboard predictions matched direct inference in all three modes. Tests also reproduced the grouped SHAP score and the published historical medians. Both GitHub CI checks passed before the application changes merged into `main`. [Engineering validation](docs/final_application_validation.md) · [Integration PR](https://github.com/Break-Through-Tech/Global-Financial-Firm-1C-kickstarter-crowdfunding-recommendation-engine/pull/72)
+
+For Streamlit Community Cloud, use branch `main`, Python 3.12 and root entrypoint `app.py`. Keep the tracked models, metadata and benchmark CSV in their repository paths. Optional Gemini commentary requires a server-side `API_KEY` and explicit selection in the form. The public check could not confirm anonymous access to the merged revision. The local setup above is the verified presentation fallback.
 
 ### Reproduce the U.S. development results
 
@@ -102,7 +125,7 @@ The team compared previously explored settings using three stratified outer fold
 
 For the selected U.S. pipeline, missing numeric values took the training-fold median before scaling. Category, subcategory and state used five-fold cross-fitted target encoding with smoothing of 50. This lets a category contribute information about past funding outcomes while keeping a row’s own outcome out of its encoding. The selected HGB used a learning rate of 0.0432, at most 219 boosting iterations, at most 14 leaves per tree and at least 43 samples per leaf. [Saved model settings](models/us_primary_model_v1.metadata.json)
 
-Of the U.S. development campaigns, 14,716 succeeded and 12,229 failed. Always predicting success would therefore achieve **54.62% accuracy** and catch zero failures. The model comparison below uses that population throughout. [Validation report](docs/final_model_selection.md)
+Of the U.S. development campaigns, 14,716 succeeded and 12,229 failed. Always predicting success would therefore achieve **54.62% accuracy** and catch zero failures. The conservative HGB comparison uses that population throughout. [Validation report](docs/final_model_selection.md)
 
 ## 📈 Results & Key Findings
 
