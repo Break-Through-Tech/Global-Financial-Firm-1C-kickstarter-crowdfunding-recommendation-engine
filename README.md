@@ -51,7 +51,7 @@ The higher target scores 3.65 percentage points lower. In the historical U.S. tr
 
 ![The original campaign scores 42.82%. At a $6,000 goal the same plan scores 39.17%.](docs/readme-figures/demo-goal-comparison.png)
 
-[See the five largest SHAP contributions for the original plan](docs/readme-figures/demo-shap-drivers.png).
+![Five largest SHAP contributions to the original $5,000 campaign estimate](docs/readme-figures/demo-shap-drivers.png)
 
 ### Dashboard modes
 
