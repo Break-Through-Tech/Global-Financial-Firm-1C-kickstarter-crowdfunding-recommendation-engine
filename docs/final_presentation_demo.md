@@ -11,6 +11,10 @@
 
 If venue internet fails, use the same local command with the prepared environment. If projection or startup fails, the table in the [validation report](final_application_validation.md) preserves the measured outputs.
 
+## Offline presentation figures
+
+Show the [goal comparison](readme-figures/demo-goal-comparison.png) when introducing the budget decision. Then show the [SHAP drivers](readme-figures/demo-shap-drivers.png) to explain why the model scored the original campaign as it did. Both images use the saved U.S. model and the campaign entered above.
+
 ## Talking points and judge questions
 
 | Question | What we can say |

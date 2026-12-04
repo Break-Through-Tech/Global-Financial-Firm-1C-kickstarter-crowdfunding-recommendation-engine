@@ -49,6 +49,10 @@ Select **U.S. prediction**. Enter **Indie Album**, **Music / Rock**, **Austin, T
 
 The higher target scores 3.65 percentage points lower. In the historical U.S. training group, 1,108 Music / Rock campaigns had a median recorded goal of 2,500 and a median duration of 33 days. The creator can weigh those figures against the cost of recording and fulfilling rewards. The scenario measures how the model responds to a different goal. It cannot establish what changing the goal would cause.
 
+![The original campaign scores 42.82%. At a $6,000 goal the same plan scores 39.17%.](docs/readme-figures/demo-goal-comparison.png)
+
+[See the five largest SHAP contributions for the original plan](docs/readme-figures/demo-shap-drivers.png).
+
 ### Dashboard modes
 
 | Mode | Saved model | What the creator sees |
